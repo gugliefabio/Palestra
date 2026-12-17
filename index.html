@@ -197,12 +197,10 @@ document.getElementById('exp').onclick=async()=>{
   const J=window.jspdf?.jsPDF;if(!J){status('Esportazione non disponibile qui');return}
   const doc=new J({unit:'mm',format:'a4'}),G=[152,152,159];
   const ALL=EX.concat((data.esercizi?.old||[]).filter(o=>!EX.some(e=>e[0]===o[0])).map(o=>[o[0],'',o[1]]));
-  const sessions=OLD.map(([t,o])=>[t,ALL.filter(e=>o[e[0]]).map(e=>[e[2],o[e[0]]])]);
-  for(const k of Object.keys(data).filter(isDay).sort()){
-    const rows=ALL.map(e=>[e[2],(data[k].ex?.[e[0]]||[]).filter(x=>x&&x.done)]).filter(r=>r[1].length);
-    const t=new Date(k+'T12:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-    if(rows.length)sessions.push([t[0].toUpperCase()+t.slice(1),rows]);
-  }
+  const rows=ALL.map(e=>[e[2],(data[TODAY]?.ex?.[e[0]]||[]).filter(x=>x&&x.w!=null)]).filter(r=>r[1].length);
+  if(!rows.length){status('Nessun peso segnato oggi');return}
+  const t0=new Date(TODAY+'T12:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const sessions=[[t0[0].toUpperCase()+t0.slice(1),rows]];
   const reps=s=>{const r=s.map(x=>x.r);
     if(r.every(v=>v!=null))return r.every(v=>v===r[0])?r[0]+' rip. per serie':r.join(' · ')+' rip.';
     return s.map((x,i)=>x.r!=null?'serie '+(i+1)+': '+x.r+' rip.':'').filter(Boolean).join(', ')};
@@ -235,7 +233,7 @@ document.getElementById('exp').onclick=async()=>{
     });
     y+=h+6;
   }
-  const fp=new Date().toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'}).split(' ');fp[1]=fp[1][0].toUpperCase()+fp[1].slice(1);
+  const fp=new Date(TODAY+'T12:00').toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'}).split(' ');fp[1]=fp[1][0].toUpperCase()+fp[1].slice(1);
   const name=fp.join(' ')+'.pdf',file=new File([doc.output('blob')],name,{type:'application/pdf'});
   try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});status('PDF condiviso')}else{doc.save(name);status('PDF salvato')}}
   catch(e){if(e?.name!=='AbortError')status('Non riesco a salvare il PDF')}
